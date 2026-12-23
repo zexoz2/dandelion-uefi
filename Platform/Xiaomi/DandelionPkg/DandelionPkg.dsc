@@ -333,8 +333,10 @@
   #
 !if $(BUILD_SHELL) == TRUE
   ShellPkg/Application/Shell/Shell.inf
+  
 !endif
 
+MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
 ################################################################################
 #
 # Build options
