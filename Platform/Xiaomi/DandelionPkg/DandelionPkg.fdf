@@ -190,7 +190,7 @@ READ_LOCK_STATUS   = TRUE
   INF MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
 
 !if $(BUILD_SHELL) == TRUE
-  INF ShellPkg/Application/shell/Shell.inf
+  INF ShellPkg/Application/Shell/Shell.inf
 !endif
 
 ################################################################################
