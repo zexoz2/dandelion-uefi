@@ -1,21 +1,3 @@
-#
-#  DandelionPkg — Xiaomi Redmi 9A (dandelion, MT6762G/Helio G25, 8x Cortex-A53)
-#
-#  UEFI for AArch64 built on clean upstream tianocore/edk2.
-#  Boots via BootShim packed as an Android boot image (boot-uefi.img),
-#  executed from the stock recovery slot (Volume Up + Power).
-#
-#  All hardware facts come from HARDWARE_MAP.md (Phase 1, stock binaries only).
-#
-#  Copyright (c) 2026, Dandelion UEFI Project.
-#  SPDX-License-Identifier: BSD-2-Clause-Patent
-#
-
-################################################################################
-#
-# Defines Section - basic platform information
-#
-################################################################################
 
 [Defines]
   PLATFORM_NAME                  = DandelionPkg
