@@ -34,6 +34,7 @@
   # Base
   #
   BaseLib|MdePkg/Library/BaseLib/BaseLib.inf
+  UefiDecompressLib|MdePkg/Library/BaseUefiDecompressLib/BaseUefiDecompressLib.inf
   BaseMemoryLib|MdePkg/Library/BaseMemoryLib/BaseMemoryLib.inf
   BaseSortLib|MdeModulePkg/Library/BaseSortLib/BaseSortLib.inf
   PrintLib|MdePkg/Library/BasePrintLib/BasePrintLib.inf
