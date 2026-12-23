@@ -1,11 +1,4 @@
-#/** @file
-#
-#  Dandelion (Xiaomi Redmi 9A, MT6762G) ACPI tables.
-#
-#  Copyright (c) 2026, Dandelion UEFI Project.
-#  SPDX-License-Identifier: BSD-2-Clause-Patent
-#
-#**/
+
 
 [Defines]
   INF_VERSION                    = 1.29
@@ -17,7 +10,7 @@
 [Sources]
   Platform.h
   Madt.aslc
-  Gtdt.aslc
+  # Gtdt.aslc
   Fadt.aslc
   Dbg2.aslc
   Dsdt.asl
