@@ -20,3 +20,4 @@
   gDandelionPlatformTokenSpaceGuid.PcdSerialBase|0x11020000|UINT32|0x00001004
   ## Debug UART baud rate.
   gDandelionPlatformTokenSpaceGuid.PcdSerialBaud|921600|UINT64|0x00001005
+  gDandelionPlatformTokenSpaceGuid.PcdSerialClock|26000000|UINT32|0x00000010
