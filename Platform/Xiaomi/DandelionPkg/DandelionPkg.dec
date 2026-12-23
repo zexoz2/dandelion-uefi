@@ -1,9 +1,3 @@
-/** @file
-  DandelionPkg platform package DEC file.
-
-  Copyright (c) 2026, Dandelion UEFI Project.
-  SPDX-License-Identifier: BSD-2-Clause-Patent
-**/
 
 [Defines]
   DEC_SPECIFICATION              = 0x00010005
