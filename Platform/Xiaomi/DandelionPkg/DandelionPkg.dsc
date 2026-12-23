@@ -368,7 +368,7 @@
   #
   # ACPI tables
   #
-  Platform/Xiaomi/DandelionPkg/AcpiTables/AcpiTables.inf
+  # Platform/Xiaomi/DandelionPkg/AcpiTables/AcpiTables.inf
 
   #
   # Bds (Boot Device Selection)
