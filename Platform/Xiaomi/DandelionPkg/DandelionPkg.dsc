@@ -350,7 +350,7 @@
   # UEFI Shell (interactive debugging)
   #
 !if $(BUILD_SHELL) == TRUE
-  ShellPkg/Application/shell/Shell.inf
+  ShellPkg/Application/Shell/Shell.inf
 !endif
 
 ################################################################################
