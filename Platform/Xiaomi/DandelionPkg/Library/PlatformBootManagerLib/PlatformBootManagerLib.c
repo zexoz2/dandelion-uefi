@@ -75,7 +75,7 @@ STATIC PLATFORM_SERIAL_CONSOLE  mSerialConsole = {
   // End
   //
   {
-    { .Type = END_DEVICE_PATH_TYPE, .SubType = END_ENTIRE_DEVICE_PATH_SUBTYPE, .Length = sizeof (EFI_DEVICE_PATH_PROTOCOL) }
+    .End = { .Type = END_DEVICE_PATH_TYPE, .SubType = END_ENTIRE_DEVICE_PATH_SUBTYPE, .Length = { (UINT8)(sizeof (EFI_DEVICE_PATH_PROTOCOL)), (UINT8)(sizeof (EFI_DEVICE_PATH_PROTOCOL) >> 8) } }
   }
 };
 
