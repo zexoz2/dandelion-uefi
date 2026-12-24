@@ -40,9 +40,6 @@ jobs:
           set -o pipefail
           export WORKSPACE="$PWD"
           export PACKAGES_PATH="$PWD"
-          # edk2 master unified the GCC toolchains into "GCC" (GCC5
-          # removed in edk2-stable202408). Use the generic prefix that the
-          # GCC toolchain definition consumes.
           export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
           export GCC_BIN=aarch64-linux-gnu-
           export PYTHON_COMMAND=python3
@@ -56,7 +53,7 @@ jobs:
       - name: Assemble boot-uefi.img
         run: |
           set -o pipefail
-          gcc -nostdlib -nostartfiles -ffreestanding -O2 \
+          aarch64-linux-gnu-gcc -nostdlib -nostartfiles -ffreestanding -O2 \
             -Wl,-T,Platform/Xiaomi/DandelionPkg/BootShim/BootShim.lds \
             -o Platform/Xiaomi/DandelionPkg/BootShim/BootShim.elf \
             Platform/Xiaomi/DandelionPkg/BootShim/BootShim.S
@@ -76,3 +73,4 @@ jobs:
             boot-uefi.img
             HARDWARE_MAP.md
           if-no-files-found: error
+
