@@ -184,13 +184,13 @@ WinPeRamDiskDxeInitialize (
       continue;
     }
 
-    PartitionName = ConvertDeviceNodeToText (
-                      GetLastDeviceNode (DevicePath),
+    PartitionName = ConvertDevicePathToText (
+                      DevicePath,
                       FALSE,
                       FALSE
                       );
     if ((PartitionName == NULL) ||
-        (StrnCmp (PartitionName, WINPE_PARTITION_NAME, StrLen (WINPE_PARTITION_NAME)) != 0))
+        (StrStr (PartitionName, WINPE_PARTITION_NAME) == NULL))
     {
       if (PartitionName != NULL) {
         FreePool (PartitionName);
