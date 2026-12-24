@@ -133,7 +133,7 @@ PrePiMain (
   //
   // Initialize the Serial Port
   //
-  SerialPortInitialize ();
+  //SerialPortInitialize ();
   CharCount = AsciiSPrint (
                 Buffer,
                 sizeof (Buffer),
@@ -141,7 +141,7 @@ PrePiMain (
                 __DATE__,
                 __TIME__
                 );
-  SerialPortWrite ((UINT8 *)Buffer, CharCount);
+ // SerialPortWrite ((UINT8 *)Buffer, CharCount);
 
   //
   // Create the Stacks HOB (reserve the memory for all stacks)
@@ -175,6 +175,15 @@ PrePiMain (
   //
   Status = DecompressFirstFv ();
   ASSERT_EFI_ERROR (Status);
+
+  //
+  // Load the DXE Core and transfer control to it
+  //
+    // Цветовой маячок: меняем полосу на СИНИЙ перед прыжком в DXE Core!
+  {
+    volatile UINT32 *Fb = (volatile UINT32 *)(UINTN)0x7EC50000;
+    for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFF0000FF; }
+  }
 
   //
   // Load the DXE Core and transfer control to it
