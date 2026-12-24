@@ -82,115 +82,116 @@ PrePiMain (
   IN  UINTN   StacksBase,
   IN  UINT64  StartTimeStamp
   )
+VOID
+PrePiMain (
+  IN  UINTN   UefiMemoryBase,
+  IN  UINTN   StacksBase,
+  IN  UINT64  StartTimeStamp
+  )
 {
   EFI_HOB_HANDOFF_INFO_TABLE  *HobList;
   EFI_STATUS                  Status;
-  CHAR8                       Buffer[100];
-  UINTN                       CharCount;
   UINTN                       StacksSize;
+  volatile UINT32             *Fb = (volatile UINT32 *)(UINTN)0x7EC50000;
 
-  //
-  // Initialize the architecture specific bits
-  //
   ArchInitialize ();
-
-  //
-  // Platform early bring-up: keep the watchdog quiet and make sure the
-  // generic timer runs at the frequency the platform PCDs describe.
-  //
   DandelionDisableWatchdog ();
-  //DandelionSetTimerFrequency ();
 
-  //
-  // Declare the PI/UEFI memory region
-  //
+  // МАЯЧОК 1: ЖЁЛТЫЙ (ArchInitialize пройден!)
+  for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFFFFFF00; }
+
   HobList = HobConstructor (
               (VOID *)UefiMemoryBase,
               FixedPcdGet32 (PcdSystemMemoryUefiRegionSize),
               (VOID *)UefiMemoryBase,
-              (VOID *)StacksBase // The top of the UEFI Memory is reserved for the stacks
+              (VOID *)StacksBase
               );
   PrePeiSetHobList (HobList);
 
-  //
-  // Ensure that the loaded image is invalidated in the caches, so that any
-  // modifications we made with the caches and MMU off (such as the applied
-  // relocations) don't become invisible once we turn them on.
-  //
   InvalidateDataCacheRange ((VOID *)(UINTN)PcdGet64 (PcdFdBaseAddress), PcdGet32 (PcdFdSize));
-
-  //
-  // SEC phase needs to run library constructors by hand.
-  //
   ProcessLibraryConstructorList ();
 
-  //
-  // Initialize MMU and Memory HOBs (Resource Descriptor HOBs)
-  //
   Status = MemoryPeim (UefiMemoryBase, FixedPcdGet32 (PcdSystemMemoryUefiRegionSize));
   ASSERT_EFI_ERROR (Status);
 
-  //
-  // Initialize the Serial Port
-  //
-  //SerialPortInitialize ();
-  CharCount = AsciiSPrint (
-                Buffer,
-                sizeof (Buffer),
-                "\n\rDandelion UEFI (edk2 %a %a) - MT6762G / 8x Cortex-A53\n\r",
-                __DATE__,
-                __TIME__
-                );
- // SerialPortWrite ((UINT8 *)Buffer, CharCount);
+  // МАЯЧОК 2: ГОЛУБОЙ (MMU и MemoryPeim пройдены!)
+  for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFF00FFFF; }
 
-  //
-  // Create the Stacks HOB (reserve the memory for all stacks)
-  //
   StacksSize = PcdGet32 (PcdCPUCorePrimaryStackSize);
   BuildStackHob (StacksBase, StacksSize);
-
-  //
-  // TODO: Call CpuPei as a library
-  //
   BuildCpuHob (ArmGetPhysicalAddressBits (), PcdGet8 (PcdPrePiCpuIoSize));
-
-  //
-  // Set the Boot Mode
-  //
   SetBootMode (BOOT_WITH_FULL_CONFIGURATION);
 
-  //
-  // Initialize Platform HOBs (CpuHob and FvHob)
-  //
   Status = PlatformPeim ();
   ASSERT_EFI_ERROR (Status);
 
-  //
-  // Now, the HOB List has been initialized, we can register performance information
-  //
   PERF_START (NULL, "PEI", NULL, StartTimeStamp);
 
-  //
-  // Assume the FV that contains the SEC (our code) also contains a compressed FV.
-  //
   Status = DecompressFirstFv ();
   ASSERT_EFI_ERROR (Status);
 
-  //
-  // Load the DXE Core and transfer control to it
-  //
-    // Цветовой маячок: меняем полосу на СИНИЙ перед прыжком в DXE Core!
-  {
-    volatile UINT32 *Fb = (volatile UINT32 *)(UINTN)0x7EC50000;
-    for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFF0000FF; }
-  }
+  // МАЯЧОК 3: СИНИЙ (Распаковка FVMAIN пройдена!)
+  for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFF0000FF; }
 
-  //
-  // Load the DXE Core and transfer control to it
-  //
   Status = LoadDxeCoreFromFv (NULL, SIZE_128KB);
   ASSERT_EFI_ERROR (Status);
 }
+VOID
+PrePiMain (
+  IN  UINTN   UefiMemoryBase,
+  IN  UINTN   StacksBase,
+  IN  UINT64  StartTimeStamp
+  )
+{
+  EFI_HOB_HANDOFF_INFO_TABLE  *HobList;
+  EFI_STATUS                  Status;
+  UINTN                       StacksSize;
+  volatile UINT32             *Fb = (volatile UINT32 *)(UINTN)0x7EC50000;
+
+  ArchInitialize ();
+  DandelionDisableWatchdog ();
+
+  // МАЯЧОК 1: ЖЁЛТЫЙ (ArchInitialize пройден!)
+  for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFFFFFF00; }
+
+  HobList = HobConstructor (
+              (VOID *)UefiMemoryBase,
+              FixedPcdGet32 (PcdSystemMemoryUefiRegionSize),
+              (VOID *)UefiMemoryBase,
+              (VOID *)StacksBase
+              );
+  PrePeiSetHobList (HobList);
+
+  InvalidateDataCacheRange ((VOID *)(UINTN)PcdGet64 (PcdFdBaseAddress), PcdGet32 (PcdFdSize));
+  ProcessLibraryConstructorList ();
+
+  Status = MemoryPeim (UefiMemoryBase, FixedPcdGet32 (PcdSystemMemoryUefiRegionSize));
+  ASSERT_EFI_ERROR (Status);
+
+  // МАЯЧОК 2: ГОЛУБОЙ (MMU и MemoryPeim пройдены!)
+  for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFF00FFFF; }
+
+  StacksSize = PcdGet32 (PcdCPUCorePrimaryStackSize);
+  BuildStackHob (StacksBase, StacksSize);
+  BuildCpuHob (ArmGetPhysicalAddressBits (), PcdGet8 (PcdPrePiCpuIoSize));
+  SetBootMode (BOOT_WITH_FULL_CONFIGURATION);
+
+  Status = PlatformPeim ();
+  ASSERT_EFI_ERROR (Status);
+
+  PERF_START (NULL, "PEI", NULL, StartTimeStamp);
+
+  Status = DecompressFirstFv ();
+  ASSERT_EFI_ERROR (Status);
+
+  // МАЯЧОК 3: СИНИЙ (Распаковка FVMAIN пройдена!)
+  for (UINTN i = 0; i < 0x10000; i++) { Fb[i] = 0xFF0000FF; }
+
+  Status = LoadDxeCoreFromFv (NULL, SIZE_128KB);
+  ASSERT_EFI_ERROR (Status);
+}
+
+
 
 VOID
 CEntryPoint (
