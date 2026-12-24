@@ -173,11 +173,7 @@ EFIAPI
 SimpleFbDxeInitialize (
   IN EFI_HANDLE        ImageHandle,
   IN EFI_SYSTEM_TABLE  *SystemTable
-  )
-{
-  EFI_STATUS  Status;
-  EFI_HANDLE  Handle;
-  UINTN       ConfigureSize;
+  FrameBuffer = (VOID *)(UINTN)0x5E605000;
   VOID        *FrameBuffer;
 
   //
