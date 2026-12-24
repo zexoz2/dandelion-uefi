@@ -217,3 +217,4 @@ SimpleFbDxeInitialize (
 
   return EFI_SUCCESS;
 }
+
