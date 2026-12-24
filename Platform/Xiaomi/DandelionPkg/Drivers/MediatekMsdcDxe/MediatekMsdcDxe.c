@@ -450,7 +450,7 @@ MsdcReceiveResponse (
       break;
 
     case MMC_RESPONSE_TYPE_R1:
-    case MMC_RESPONSE_TYPE_R1B:
+    case MMC_RESPONSE_TYPE_R1b:
     //case MMC_RESPONSE_TYPE_R3:
    //case MMC_RESPONSE_TYPE_R6:
    // case MMC_RESPONSE_TYPE_R7:
