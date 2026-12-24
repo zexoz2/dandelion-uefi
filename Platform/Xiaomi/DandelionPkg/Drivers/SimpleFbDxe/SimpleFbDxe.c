@@ -22,7 +22,7 @@
 #include <Library/UefiLib.h>
 #include <Library/DevicePathLib.h>
 
-#define DANDELION_FB_BASE     0x5E605000
+#define DANDELION_FB_BASE     0x7EC50000
 #define DANDELION_FB_WIDTH    720
 #define DANDELION_FB_HEIGHT   1600
 #define DANDELION_FB_BPP      4
