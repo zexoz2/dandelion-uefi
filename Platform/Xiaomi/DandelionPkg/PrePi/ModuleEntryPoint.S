@@ -1,143 +1,96 @@
-//
-//  Copyright (c) 2011-2026, ARM Limited. All rights reserved.
-//  Copyright (c) 2015-2016, Linaro Limited. All rights reserved.
-//  Copyright (c) 2026, Dandelion UEFI Project.
-//
-//  SPDX-License-Identifier: BSD-2-Clause-Patent
-//
-//  Simplified ArmVirtPkg/PrePi entry point: the Dandelion FD is always loaded
-//  at its link address (kernel_addr = 0x40080000) by BootShim, so there is no
-//  FDT parsing and no PE/COFF self-relocation to perform here.
-//
+/*
+ * BootShim for Xiaomi Redmi 9A (dandelion, MT6762G) - EL2->EL1 drop + UEFI jump
+ */
 
-#include <AsmMacroLib.h>
+    .section .text.bootshim, "ax"
+    .globl  _head
+_head:
+    b       _start                 /* 0x00: branch over header                   */
+    .long   0                      /* 0x04: code0                                */
+    .quad   0x0                    /* 0x08: text_offset = 0                      */
+    .quad   0x00800000             /* 0x10: image_size = 8 MiB                   */
+    .quad   0x0                    /* 0x18: flags                                */
+    .quad   0x0                    /* 0x20: res2                                 */
+    .quad   0x0                    /* 0x28: res3                                 */
+    .quad   0x0                    /* 0x30: res4                                 */
+    .ascii  "ARM\x64"              /* 0x38: Magic number for ARM64 Linux image   */
+    .long   0                      /* 0x3c: res5                                 */
 
-ASM_FUNC(_ModuleEntryPoint)
-  //
-  // The TPIDR_EL0 register is used to store the HobList pointer.  The register
-  // value is unknown at reset, so clear the register to prevent early callers
-  // of GetHobList(), i.e. before the HOB list has been setup in PrePiMain(),
-  // from getting an invalid value.
-  //
-  msr   tpidr_el0, xzr
+    .globl  _start
+_start:
+    adr     x20, _head
 
-  //
-  // Enable Floating Point. This needs to be done before entering C code, which
-  // may use FP/SIMD registers.
-  //
-  bl    ArmEnableVFP
+    /* 1. Рисуем зелёную стартовую полосу в 0x7EC50000 */
+    ldr     x2, =0x7EC50000
+    mov     w3, #0xFF00FF00
+    mov     x4, #0x10000
+0:  str     w3, [x2], #4
+    subs    x4, x4, #1
+    b.ne    0b
 
-  //
-  // Get ID of this CPU in the multicore system
-  //
-  bl    ASM_PFX(ArmReadMpidr)
-  //
-  // Keep a copy of the MpId register value
-  //
-  mov   x20, x0
+    /* 2. Очищаем D-cache над всем образом FD (8 МБ) */
+    mov     x5, x20
+    mov     x3, #64
+    mov     x4, #(0x00800000)
+    add     x6, x20, x4
+1:  dc      civac, x5
+    add     x5, x5, x3
+    cmp     x5, x6
+    blo     1b
+    dsb     sy
 
-//
-// Check if we can install the stack at the top of the System Memory or if we
-// need to install the stacks at the bottom of the Firmware Device (in case the
-// FD is located at the top of the DRAM).
-//
-_SetupStackPosition:
-  //
-  // Compute Top of System Memory
-  //
-  LDR_LIT(x1, PcdGet64 (PcdSystemMemoryBase))
-  LDR_LIT(x2, PcdGet64 (PcdSystemMemorySize))
-  sub   x2, x2, #1
-  add   x1, x1, x2      // x1 = SystemMemoryTop = PcdSystemMemoryBase + PcdSystemMemorySize
+    ic      iallu
+    dsb     sy
+    isb
 
-  //
-  // Calculate Top of the Firmware Device
-  //
-  LDR_LIT(x2, PcdGet64 (PcdFdBaseAddress))
-  MOV32 (w3, FixedPcdGet32 (PcdFdSize) - 1)
-  add   x3, x3, x2      // x3 = FdTop = PcdFdBaseAddress + PcdFdSize
+    /* 3. Отключаем MediaTek Watchdog (TOP_RGU @ 0x10007000) */
+    ldr     x2, =0x10007000
+    ldr     w3, =0x22000000
+    str     w3, [x2, #0x00]
+    ldr     w3, =0x1971
+    str     w3, [x2, #0x08]
+    ldr     w3, =0
+    str     w3, [x2, #0x04]
 
-  //
-  // UEFI Memory Size (stacks are allocated in this region)
-  //
-  MOV32 (x4, FixedPcdGet32 (PcdSystemMemoryUefiRegionSize))
+    /* 4. Проверяем CurrentEL: если EL2 -> сбрасываемся в EL1h! */
+    mrs     x2, CurrentEL
+    cmp     x2, #0x8               /* EL2? */
+    b.ne    4f
 
-  //
-  // Reserve the memory for the UEFI region (contain stacks on its top)
-  //
+    /* Настраиваем EL2 для чистого перехода в 64-битный EL1 */
+    mrs     x2, hcr_el2
+    orr     x2, x2, #(1 << 31)     /* RW = 1 (AArch64 в EL1) */
+    msr     hcr_el2, x2
 
-  //
-  // Calculate how much space there is between the top of the Firmware and the
-  // Top of the System Memory
-  //
-  subs  x0, x1, x3      // x0 = SystemMemoryTop - FdTop
-  b.mi  _SetupStack     // Jump if negative (FdTop > SystemMemoryTop)
-  cmp   x0, x4
-  b.ge  _SetupStack
+    mov     x2, #0x33ff
+    msr     cptr_el2, x2           /* Разрешаем FP/SIMD в EL1 */
+    msr     hstr_el2, xzr
 
-  //
-  // Case the top of stacks is the FdBaseAddress
-  //
-  mov   x1, x2
+    /* Отключаем MMU/кэши в EL1 заранее */
+    ldr     x2, =0x30d00800
+    msr     sctlr_el1, x2
 
-_SetupStack:
-  //
-  // x1 contains the top of the stack (and the UEFI Memory)
-  //
+    /* Возврат через eret в режим EL1h (0x3c5: D,A,I,F замаскированы + EL1h) */
+    mov     x2, #0x3c5
+    msr     spsr_el2, x2
+    adr     x2, 4f
+    msr     elr_el2, x2
+    eret
 
-  //
-  // Because the 'push' instruction is equivalent to 'stmdb' (decrement before),
-  // we need to increment one to the top of the stack.  We check if incrementing
-  // one does not overflow (case of DRAM at the top of the memory space).
-  //
-  adds  x21, x1, #1
-  b.cs  _SetupOverflowStack
+4:  /* Теперь мы гарантированно в EL1 с выключенным MMU */
+    mrs     x2, sctlr_el1
+    bic     x2, x2, #1             /* M = 0 */
+    bic     x2, x2, #4             /* C = 0 */
+    bic     x2, x2, #2             /* A = 0 */
+    msr     sctlr_el1, x2
 
-_SetupAlignedStack:
-  mov   x1, x21
-  b     _GetBaseUefiMemory
+    dsb     sy
+    tlbi    vmalle1
+    dsb     sy
+    isb
 
-_SetupOverflowStack:
-  //
-  // Case memory at the top of the address space.  Ensure the top of the stack
-  // is EFI_PAGE_SIZE aligned (4KB)
-  //
-  and   x1, x1, ~EFI_PAGE_MASK
+    /* 5. Прыгаем в ядро EDK2 FV по смещению +0x8000 */
+    add     x2, x20, #0x8000
+    br      x2
 
-_GetBaseUefiMemory:
-  //
-  // Calculate the Base of the UEFI Memory
-  //
-  sub   x21, x1, x4
-
-_GetStackBase:
-  //
-  // x1 = The top of the MP core stacks
-  //
-  mov   sp, x1
-
-  //
-  // Stack for the primary core = PrimaryCoreStack
-  //
-  MOV32 (x2, FixedPcdGet32 (PcdCPUCorePrimaryStackSize))
-  sub   x22, x1, x2
-
-  mov   x0, x20
-  mov   x1, x21
-  mov   x2, x22
-
-  //
-  // Set the frame pointer to NULL so any backtraces terminate here
-  //
-  mov   x29, xzr
-
-  //
-  // Jump to PrePiCore C code
-  //    x0 = MpId
-  //    x1 = UefiMemoryBase
-  //    x2 = StacksBase
-  //
-  bl    ASM_PFX(CEntryPoint)
-
-_NeverReturn:
-  b _NeverReturn
+    .pool
