@@ -1,5 +1,5 @@
 /*
- * BootShim for Xiaomi Redmi 9A (dandelion, MT6762G) - Visual & Ramoops Debug
+ * BootShim for Xiaomi Redmi 9A (dandelion, MT6762G) - PC-relative jump to UEFI
  */
 
     .section .text.bootshim, "ax"
@@ -18,35 +18,34 @@ _head:
 
     .globl  _start
 _start:
-    /* 1. Рисуем яркую белую полосу вверху экрана (0x7EC50000) сразу при старте! */
+    /* Сохраняем реальный адрес загрузки _head в x20 */
+    adr     x20, _head
+
+    /* 1. Рисуем тонкую белую контрольную полосу вверху экрана (0x7EC50000) */
     ldr     x2, =0x7EC50000
     mov     w3, #0xFFFFFFFF
-    mov     x4, #0x80000
+    mov     x4, #0x10000
 0:  str     w3, [x2], #4
     subs    x4, x4, #1
     b.ne    0b
 
-    /* 2. Cache maintenance over the FD image (0x40080000, 8 MiB) */
-    ldr     x2, =0x40080000
-    mov     x3, #0x8000
+    /* 2. Очищаем D-cache над всем образом FD (от _head, 8 МБ) */
+    mov     x5, x20
+    mov     x3, #64
     mov     x4, #(0x00800000)
-    mov     x5, x2
-    add     x6, x2, x4
+    add     x6, x20, x4
 1:  dc      civac, x5
     add     x5, x5, x3
     cmp     x5, x6
     blo     1b
     dsb     sy
 
-    mov     x5, x2
-2:  ic      ivau, x5
-    add     x5, x5, x3
-    cmp     x5, x6
-    blo     2b
+    /* Безопасная очистка всего I-cache */
+    ic      iallu
     dsb     sy
     isb
 
-    /* 3. Disable the MediaTek watchdog (TOP_RGU @ 0x10007000) */
+    /* 3. Отключаем MediaTek Watchdog (TOP_RGU @ 0x10007000) */
     ldr     x2, =0x10007000
     ldr     w3, =0x22000000
     str     w3, [x2, #0x00]
@@ -55,14 +54,14 @@ _start:
     ldr     w3, =0
     str     w3, [x2, #0x04]
 
-    /* 4. Turn off MMU + D-cache at the current EL */
+    /* 4. Отключаем MMU и D-cache на текущем уровне исключений (EL1 или EL2) */
     mrs     x2, CurrentEL
     cmp     x2, #0xc
     b.hs    9f
     cmp     x2, #0x8
     b.hs    3f
 
-    /* EL1 path */
+    /* EL1 */
     mrs     x2, sctlr_el1
     bic     x2, x2, #1
     bic     x2, x2, #4
@@ -70,7 +69,7 @@ _start:
     msr     sctlr_el1, x2
     b       4f
 
-3:  /* EL2 path */
+3:  /* EL2 */
     mrs     x2, sctlr_el2
     bic     x2, x2, #1
     bic     x2, x2, #4
@@ -82,11 +81,12 @@ _start:
     dsb     sy
     isb
 
-    /* 5. Branch into the EDK2 FD payload: FV base 0x40088000 */
-    ldr     x2, =0x40088000
+    /* 5. Прыгаем в ядро EDK2 FV по смещению +0x8000 от реального адреса _head */
+    add     x2, x20, #0x8000
     br      x2
 
 9:  wfe
     b       9b
 
     .pool
+
