@@ -147,7 +147,7 @@
   FrameBufferBltLib|MdeModulePkg/Library/FrameBufferBltLib/FrameBufferBltLib.inf
   TimeBaseLib|EmbeddedPkg/Library/TimeBaseLib/TimeBaseLib.inf
   RealTimeClockLib|EmbeddedPkg/Library/TemplateRealTimeClockLib/TemplateRealTimeClockLib.inf
-  StackCheckLib|MdePkg/Library/BaseStackCheckLib/BaseStackCheckLib.inf
+  StackCheckLib|MdePkg/Library/StackCheckLib/StackCheckLib.inf
   GptLib|MdeModulePkg/Library/GptLib/GptLib.inf
   
 [LibraryClasses.common.SEC]
