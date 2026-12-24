@@ -400,3 +400,5 @@ MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
   # AARCH64 GCC5: enable strict alignment checks off, standard C11.
   #
   GCC:*_*_AARCH64_CC_FLAGS = -Wno-unused-but-set-variable -Wno-unused-function
+  #
+  GCC:*_*_AARCH64_CC_FLAGS = -fno-stack-protector
