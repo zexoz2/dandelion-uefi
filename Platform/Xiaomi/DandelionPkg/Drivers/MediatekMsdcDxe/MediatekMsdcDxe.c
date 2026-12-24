@@ -29,6 +29,12 @@
 
 #include <DandelionPlatform.h>
 
+#ifndef GENMASK
+#define GENMASK(h, l) (((~0U) - (1U << (l)) + 1) & (~0U >> (31 - (h))))
+#endif
+
+
+
 //
 // MSDC register offsets (MT6762 MSDC, Hardware Map s.7; offsets match the
 // MT6765 MSDC block that this controller is derived from).
@@ -450,7 +456,7 @@ MsdcReceiveResponse (
       break;
 
     case MMC_RESPONSE_TYPE_R1:
-    case MMC_RESPONSE_TYPE_R1b:
+    //case MMC_RESPONSE_TYPE_R1b:
     //case MMC_RESPONSE_TYPE_R3:
    //case MMC_RESPONSE_TYPE_R6:
    // case MMC_RESPONSE_TYPE_R7:
