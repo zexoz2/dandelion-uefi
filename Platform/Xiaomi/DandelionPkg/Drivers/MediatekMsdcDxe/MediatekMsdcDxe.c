@@ -453,7 +453,7 @@ MsdcReceiveResponse (
     case MMC_RESPONSE_TYPE_R1B:
     case MMC_RESPONSE_TYPE_R3:
     case MMC_RESPONSE_TYPE_R6:
-    case MMC_RESPONSE_TYPE_R7:
+   // case MMC_RESPONSE_TYPE_R7:
     default:
       Buffer[0] = MmioRead32 (Base + SDC_RESP0);
       for (Index = 1; Index < 4; Index++) {
