@@ -99,7 +99,7 @@ PrePiMain (
   // generic timer runs at the frequency the platform PCDs describe.
   //
   DandelionDisableWatchdog ();
-  DandelionSetTimerFrequency ();
+  //DandelionSetTimerFrequency ();
 
   //
   // Declare the PI/UEFI memory region
