@@ -1,15 +1,15 @@
 /*
- * BootShim for Xiaomi Redmi 9A (dandelion, MT6762G) with valid ARM64 Image Header.
+ * BootShim for Xiaomi Redmi 9A (dandelion, MT6762G) - Visual & Ramoops Debug
  */
 
     .section .text.bootshim, "ax"
     .globl  _head
 _head:
-    b       _start                 /* 0x00: executable code (branch over header) */
-    .long   0                      /* 0x04: code0 / reserved                     */
+    b       _start                 /* 0x00: branch over header                   */
+    .long   0                      /* 0x04: code0                                */
     .quad   0x0                    /* 0x08: text_offset = 0                      */
     .quad   0x00800000             /* 0x10: image_size = 8 MiB                   */
-    .quad   0x0                    /* 0x18: flags (little-endian)                */
+    .quad   0x0                    /* 0x18: flags                                */
     .quad   0x0                    /* 0x20: res2                                 */
     .quad   0x0                    /* 0x28: res3                                 */
     .quad   0x0                    /* 0x30: res4                                 */
@@ -18,10 +18,15 @@ _head:
 
     .globl  _start
 _start:
-    mov     x28, x0
-    mov     x29, x1
+    /* 1. Рисуем яркую белую полосу вверху экрана (0x7EC50000) сразу при старте! */
+    ldr     x2, =0x7EC50000
+    mov     w3, #0xFFFFFFFF
+    mov     x4, #0x80000
+0:  str     w3, [x2], #4
+    subs    x4, x4, #1
+    b.ne    0b
 
-    /* 1. Cache maintenance over the FD image (0x40080000, 8 MiB) */
+    /* 2. Cache maintenance over the FD image (0x40080000, 8 MiB) */
     ldr     x2, =0x40080000
     mov     x3, #0x8000
     mov     x4, #(0x00800000)
@@ -41,7 +46,7 @@ _start:
     dsb     sy
     isb
 
-    /* 2. Disable the MediaTek watchdog (TOP_RGU @ 0x10007000) */
+    /* 3. Disable the MediaTek watchdog (TOP_RGU @ 0x10007000) */
     ldr     x2, =0x10007000
     ldr     w3, =0x22000000
     str     w3, [x2, #0x00]
@@ -50,7 +55,7 @@ _start:
     ldr     w3, =0
     str     w3, [x2, #0x04]
 
-    /* 3. Turn off MMU + D-cache at the current EL */
+    /* 4. Turn off MMU + D-cache at the current EL */
     mrs     x2, CurrentEL
     cmp     x2, #0xc
     b.hs    9f
@@ -77,7 +82,7 @@ _start:
     dsb     sy
     isb
 
-    /* 4. Branch into the EDK2 FD payload: FV base 0x40088000 */
+    /* 5. Branch into the EDK2 FD payload: FV base 0x40088000 */
     ldr     x2, =0x40088000
     br      x2
 
