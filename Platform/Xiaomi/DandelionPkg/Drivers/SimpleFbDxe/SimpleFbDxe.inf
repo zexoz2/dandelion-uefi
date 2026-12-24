@@ -21,6 +21,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   Platform/Xiaomi/DandelionPkg/DandelionPkg.dec
+  MdeModulePkg/MdeModulePkg.dec
 
 [LibraryClasses]
   BaseMemoryLib
