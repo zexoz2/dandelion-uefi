@@ -151,7 +151,7 @@ RelocatePeCoffImage (
 
   ZeroMem (&ImageContext, sizeof ImageContext);
 
-  ImageContext.Handle    = (UINTN)SectionData;
+  ImageContext.Handle    = (EFI_HANDLE)SectionData;
   ImageContext.ImageRead = ImageRead;
   PeCoffLoaderGetImageInfo (&ImageContext);
 
