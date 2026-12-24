@@ -1,96 +1,56 @@
-/*
- * BootShim for Xiaomi Redmi 9A (dandelion, MT6762G) - EL2->EL1 drop + UEFI jump
- */
+#include <AsmMacroLib.h>
 
-    .section .text.bootshim, "ax"
-    .globl  _head
-_head:
-    b       _start                 /* 0x00: branch over header                   */
-    .long   0                      /* 0x04: code0                                */
-    .quad   0x0                    /* 0x08: text_offset = 0                      */
-    .quad   0x00800000             /* 0x10: image_size = 8 MiB                   */
-    .quad   0x0                    /* 0x18: flags                                */
-    .quad   0x0                    /* 0x20: res2                                 */
-    .quad   0x0                    /* 0x28: res3                                 */
-    .quad   0x0                    /* 0x30: res4                                 */
-    .ascii  "ARM\x64"              /* 0x38: Magic number for ARM64 Linux image   */
-    .long   0                      /* 0x3c: res5                                 */
+ASM_FUNC(_ModuleEntryPoint)
+  msr   tpidr_el0, xzr
+  bl    ArmEnableVFP
+  bl    ASM_PFX(ArmReadMpidr)
+  mov   x20, x0
 
-    .globl  _start
-_start:
-    adr     x20, _head
+_SetupStackPosition:
+  LDR_LIT(x1, PcdGet64 (PcdSystemMemoryBase))
+  LDR_LIT(x2, PcdGet64 (PcdSystemMemorySize))
+  sub   x2, x2, #1
+  add   x1, x1, x2
 
-    /* 1. Рисуем зелёную стартовую полосу в 0x7EC50000 */
-    ldr     x2, =0x7EC50000
-    mov     w3, #0xFF00FF00
-    mov     x4, #0x10000
-0:  str     w3, [x2], #4
-    subs    x4, x4, #1
-    b.ne    0b
+  LDR_LIT(x2, PcdGet64 (PcdFdBaseAddress))
+  MOV32 (w3, FixedPcdGet32 (PcdFdSize) - 1)
+  add   x3, x3, x2
 
-    /* 2. Очищаем D-cache над всем образом FD (8 МБ) */
-    mov     x5, x20
-    mov     x3, #64
-    mov     x4, #(0x00800000)
-    add     x6, x20, x4
-1:  dc      civac, x5
-    add     x5, x5, x3
-    cmp     x5, x6
-    blo     1b
-    dsb     sy
+  MOV32 (x4, FixedPcdGet32 (PcdSystemMemoryUefiRegionSize))
 
-    ic      iallu
-    dsb     sy
-    isb
+  subs  x0, x1, x3
+  b.mi  _SetupStack
+  cmp   x0, x4
+  b.ge  _SetupStack
 
-    /* 3. Отключаем MediaTek Watchdog (TOP_RGU @ 0x10007000) */
-    ldr     x2, =0x10007000
-    ldr     w3, =0x22000000
-    str     w3, [x2, #0x00]
-    ldr     w3, =0x1971
-    str     w3, [x2, #0x08]
-    ldr     w3, =0
-    str     w3, [x2, #0x04]
+  mov   x1, x2
 
-    /* 4. Проверяем CurrentEL: если EL2 -> сбрасываемся в EL1h! */
-    mrs     x2, CurrentEL
-    cmp     x2, #0x8               /* EL2? */
-    b.ne    4f
+_SetupStack:
+  adds  x21, x1, #1
+  b.cs  _SetupOverflowStack
 
-    /* Настраиваем EL2 для чистого перехода в 64-битный EL1 */
-    mrs     x2, hcr_el2
-    orr     x2, x2, #(1 << 31)     /* RW = 1 (AArch64 в EL1) */
-    msr     hcr_el2, x2
+_SetupAlignedStack:
+  mov   x1, x21
+  b     _GetBaseUefiMemory
 
-    mov     x2, #0x33ff
-    msr     cptr_el2, x2           /* Разрешаем FP/SIMD в EL1 */
-    msr     hstr_el2, xzr
+_SetupOverflowStack:
+  and   x1, x1, ~EFI_PAGE_MASK
 
-    /* Отключаем MMU/кэши в EL1 заранее */
-    ldr     x2, =0x30d00800
-    msr     sctlr_el1, x2
+_GetBaseUefiMemory:
+  sub   x21, x1, x4
 
-    /* Возврат через eret в режим EL1h (0x3c5: D,A,I,F замаскированы + EL1h) */
-    mov     x2, #0x3c5
-    msr     spsr_el2, x2
-    adr     x2, 4f
-    msr     elr_el2, x2
-    eret
+_GetStackBase:
+  mov   sp, x1
 
-4:  /* Теперь мы гарантированно в EL1 с выключенным MMU */
-    mrs     x2, sctlr_el1
-    bic     x2, x2, #1             /* M = 0 */
-    bic     x2, x2, #4             /* C = 0 */
-    bic     x2, x2, #2             /* A = 0 */
-    msr     sctlr_el1, x2
+  MOV32 (x2, FixedPcdGet32 (PcdCPUCorePrimaryStackSize))
+  sub   x22, x1, x2
 
-    dsb     sy
-    tlbi    vmalle1
-    dsb     sy
-    isb
+  mov   x0, x20
+  mov   x1, x21
+  mov   x2, x22
+  mov   x29, xzr
 
-    /* 5. Прыгаем в ядро EDK2 FV по смещению +0x8000 */
-    add     x2, x20, #0x8000
-    br      x2
+  bl    ASM_PFX(CEntryPoint)
 
-    .pool
+_NeverReturn:
+  b _NeverReturn
